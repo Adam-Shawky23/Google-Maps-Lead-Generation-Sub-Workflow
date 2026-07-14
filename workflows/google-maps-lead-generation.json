@@ -1,0 +1,877 @@
+{
+  "name": "Lead generation (Google maps, phone+email)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "places",
+        "options": {}
+      },
+      "id": "7b48f87f-8c69-445a-bc73-8ff510cb1c61",
+      "name": "Split out into default data structure",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        656,
+        352
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "775d9022-4d26-4c6e-9be3-180db6eda49d",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "9ff7552c-3165-4590-bc49-721abfd7c67a",
+              "name": "businessName",
+              "value": "={{ $json.displayName.text }}",
+              "type": "string"
+            },
+            {
+              "id": "3a58dbcc-fe97-4f8d-93e8-77b894149901",
+              "name": "websiteURL",
+              "value": "={{ $json.websiteUri }}",
+              "type": "string"
+            },
+            {
+              "id": "1438e17b-8888-458e-9c04-7e475da190b5",
+              "name": "businessStatus",
+              "value": "={{ $json.businessStatus }}",
+              "type": "string"
+            },
+            {
+              "id": "d837c479-b203-4a26-a96e-c3afbb131802",
+              "name": "rating",
+              "value": "={{ $json.rating }}",
+              "type": "number"
+            },
+            {
+              "id": "8f549a52-7c8b-4d22-b09b-b04fce79a9f7",
+              "name": "address",
+              "value": "={{ $json.formattedAddress }}",
+              "type": "string"
+            },
+            {
+              "id": "85027dec-3180-4812-9c0f-7d6d69a9952a",
+              "name": "openingHours",
+              "value": "={{ $json.regularOpeningHours }}",
+              "type": "string"
+            },
+            {
+              "id": "cb80996c-1fb5-4a30-8321-4879b3c98e6f",
+              "name": "phone",
+              "value": "={{ $json.internationalPhoneNumber }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        352
+      ],
+      "id": "852f5ef4-df8d-49cd-bc38-204bde0c4ac0",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://places.googleapis.com/v1/places:searchText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Goog-Api-Key",
+              "value": "YOUR_GOOGLE_PLACES_API_KEY"
+            },
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "places.displayName,places.internationalPhoneNumber,places.id,places.businessStatus,places.websiteUri,places.formattedAddress"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "textQuery",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "options": {
+          "allowUnauthorizedCerts": false,
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.nextPageToken.isEmpty() }}"
+            }
+          }
+        }
+      },
+      "id": "a3541f6a-c1f7-410f-a58b-33964314c9cc",
+      "name": "Search Google Maps with query",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        464,
+        352
+      ],
+      "executeOnce": false,
+      "typeVersion": 4.2,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f944d69f-7d0a-4e17-8303-af49e9e1f26d",
+              "leftValue": "={{ $json.businessStatus }}",
+              "rightValue": "OPERATIONAL",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        352
+      ],
+      "id": "787b079f-0c96-453b-8490-94773079a7cf",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "23d5dc77-be58-4158-ac96-bef425fdd7f4",
+              "leftValue": "={{ $json.websiteURL }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        864
+      ],
+      "id": "8731f2f7-82df-4001-afb1-5ceea5ab5fab",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.scraperapi.com/?api_key=YOUR_SCRAPERAPI_KEY&url={{ $json[\"websiteURL\"] }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        784,
+        656
+      ],
+      "id": "44fb8a37-b3c8-4837-a76d-838b38cbc4e0",
+      "name": "HTTP Request",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1008,
+        736
+      ],
+      "id": "22644cba-987a-44bd-91b0-6160b2299e2c",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "47034c4e-e581-48de-b4ed-4e61cc4e32b4",
+              "leftValue": "={{ $json.data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        736
+      ],
+      "id": "8ed505af-93f4-41e4-b00f-41932af21796",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        704
+      ],
+      "id": "bc119a3a-0c39-4098-b410-f057f6916f2b",
+      "name": "Wait",
+      "webhookId": "ebebfa0a-f1e3-40bd-96e4-a399254015d7"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        896,
+        352
+      ],
+      "id": "1104c6d7-a9c1-45de-80ba-222e21279703",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\n\nconst emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/g;\n\nconst blacklistDomains = [\n  'sentry.wixpress.com',\n  'example.com',\n  'test.com',\n  'your@email.com',\n  'your@domain.com',\n  'example@mail.com',\n  'user@domain.com'\n];\n\n// Common file extensions to exclude if they appear at the end of \"email\"\nconst forbiddenExtensions = [\n  'png','jpg','jpeg','gif','bmp','svg',\n  'webp','ico','pdf','doc','docx',\n  'xls','xlsx','ppt','pptx','txt','zip','rar'\n];\n\nconst isValidEmail = (email) => {\n  const parts = email.split('@');\n  if (parts.length !== 2) return false;\n\n  const [username, domain] = parts;\n  const domainParts = domain.split('.');\n  const tld = domainParts[domainParts.length - 1].toLowerCase();\n\n  // Require letters in both username and domain, avoid hash-like values\n  if (!/[a-zA-Z]/.test(username) || !/[a-zA-Z]/.test(domain)) return false;\n\n  // Exclude long or short TLDs\n  if (tld.length < 2 || tld.length > 6) return false;\n\n  // Exclude emails from blacklisted domains\n  if (blacklistDomains.includes(domain)) return false;\n\n  // Avoid hash-like usernames (mostly hex values or too random)\n  if (/^[a-f0-9]{16,}$/i.test(username)) return false;\n\n  // Avoid generic placeholders\n  if (email.includes('your@email.com')) return false;\n\n  // Exclude if ends with a forbidden extension (case-insensitive)\n  if (forbiddenExtensions.some(ext => email.toLowerCase().endsWith('.' + ext))) return false;\n\n  return true;\n};\n\nfor (const item of items) {\n  const html = item.json.body || item.json.data || '';\n  const source = item.json.websiteURL || item.json.url || null;\n  const matches = html.match(emailRegex) || [];\n\n  const uniqueValidEmails = [...new Set(matches.map(e => e.trim().toLowerCase()))]\n    .filter(isValidEmail);\n\n  for (const email of uniqueValidEmails) {\n    results.push({\n      json: {\n        email,\n        source\n      }\n    });\n  }\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        672
+      ],
+      "id": "33d1cfdf-13b3-4b79-9a3d-49ae4eb18e5b",
+      "name": "Code",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1696,
+        752
+      ],
+      "id": "18725a06-a06b-4fef-b335-5f549d117099",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node script to remove \"data\" and \"error\" fields from each input item\nconst items = $input.all();\nreturn items.map(item => {\n  const newJson = { ...item.json };\n  delete newJson.data;\n  delete newJson.error;\n  return {\n    ...item,\n    json: newJson\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1888,
+        752
+      ],
+      "id": "95daffc7-0f9d-45d2-84f4-d41ab90916cd",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Leads (Barbershops)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "address": "={{ $json.adress }}",
+            "phone": "={{ $json.phone }}",
+            "email": "={{ $json.email }}",
+            "website": "={{ $json.website }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        2560,
+        864
+      ],
+      "id": "5aef27f5-3f56-4026-8cd0-eb28e5c830f9",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "swfWp0vQ1Y2UXtGv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2144,
+        864
+      ],
+      "id": "cd337ccf-610a-4c10-926f-6c03442425c0",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Merge all .json fields into one object\nconst merged = items.reduce((acc, curr) => {\n  if (curr && curr.json) {\n    return { ...acc, ...curr.json };\n  }\n  return acc;\n}, {});\n\n// Clean email\nconst cleanedEmail = (merged.email || \"\")\n  .split(\",\")\n  .map(email => email.trim().toLowerCase())\n  .filter(Boolean)\n  .join(\", \")\n  .replace(/\\r?\\n|\\r/g, \" \");\n\nreturn [\n  {\n    json: {\n      name: merged.businessName || merged.name || \"\",\n      adress: merged.address || merged.adress || \"\",\n      phone: `'${merged.phone || \"\"}`,\n      website: merged.website || merged.websiteURL || \"\",\n      email: cleanedEmail,\n      \n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2352,
+        864
+      ],
+      "id": "c62f4e30-cf02-4308-8c92-56552501a768",
+      "name": "Code2"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "query": "Best barbershops in Zamalek Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Top rated barbers in Maadi Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Traditional hot towel shave in Heliopolis Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Fade haircut barbershop in New Cairo Fifth Settlement"
+        }
+      },
+      {
+        "json": {
+          "query": "Beard trim and styling in Sheikh Zayed Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Luxury men\u2019s grooming lounges in Downtown Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Kid-friendly barbershops in Nasr City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Walk-in barbers open late in Mohandessin Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Groomsmen packages barbershop in Garden City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Barbershops with online booking in 6th of October City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Barbershops near Cairo Festival City Mall"
+        }
+      },
+      {
+        "json": {
+          "query": "Premium barbers with beard sculpting in Tagamoa New Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Luxury hair salons in Zamalek Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Top rated hair salons in Maadi Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Keratin treatment salons in Heliopolis Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Balayage and highlights in New Cairo Fifth Settlement"
+        }
+      },
+      {
+        "json": {
+          "query": "Bridal hair styling in Sheikh Zayed Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Hair extensions salons in Downtown Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Organic hair color salons in Nasr City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Blowout bars in Mohandessin Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Ladies luxury salon with spa in Garden City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "24-hour or late-night hair salons in 6th of October City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "VIP private room hair salons in Tagamoa New Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Luxury hair salons near Cairo Festival City Mall"
+        }
+      },
+      {
+        "json": {
+          "query": "Luxury nail salons in Zamalek Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Top rated nail bars in Maadi Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Gel nails and shellac in Heliopolis Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Acrylic nails salons in New Cairo Fifth Settlement"
+        }
+      },
+      {
+        "json": {
+          "query": "Russian manicure specialists in Sheikh Zayed Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Nail art studios in Downtown Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Spa pedicure lounges in Nasr City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Late-night nail salons in Mohandessin Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Luxury manicure pedicure packages in Garden City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Nail salons with online booking in 6th of October City Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Kid-friendly nail salons in Tagamoa New Cairo"
+        }
+      },
+      {
+        "json": {
+          "query": "Nail salons near Cairo Festival City Mall"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Search Google Maps with query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split out into default data structure": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Google Maps with query": {
+      "main": [
+        [
+          {
+            "node": "Split out into default data structure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [
+    {
+      "name": "Demo"
+    }
+  ]
+}
